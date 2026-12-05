@@ -1,0 +1,59 @@
+# Design456 PartMerge
+<!-- source: https://wiki.freecad.org/Design456_PartMerge | version: 1.1 | category: User_Documentation -->
+
+Design456
+
+| Design456 PartMerge |
+| Menu location |
+|---|
+| Design456_Tools → 3DTools → Merge |
+| Workbenches |
+|---|
+| Design456 |
+| Default shortcut |
+|---|
+| None |
+| Introduced in version |
+|---|
+| - |
+| See also |
+|---|
+| *None* |
+|  |
+
+## Description
+
+The **Part Merge** lorem ipsum dolor sit amet, consectetur adipiscing elit. Curabitur at felis ut urna auctor pharetra id at nulla. This tool is part of the external workbench called Design456.
+
+## Usage
+
+1. Switch to the Design456 workbench (install from Addon Manager is necessary, if not previously installed)
+2. Select two object to merge and run the  Part Merge command. This is just an interface for the Part merge command. Nothing added to the command.
+
+## Limitations
+
+Works on 3D objects.
+
+## Properties
+
+Base
+
+## Scripting
+Design456 User documentation
+
+- **Getting started**
+- **Installation:** Download, Windows, Linux, Mac, Additional components, Docker, AppImage, Ubuntu Snap
+- **Basics:** About FreeCAD, Interface, Mouse navigation, Selection methods, Object name, Preferences, Workbenches, Document structure, Properties, Help FreeCAD, Donate
+
+---
+
+- **Help:** Tutorials, Video tutorials
+- **Workbenches:** Std Base, Assembly, BIM, CAM, Draft, FEM, Inspection, Material, Mesh, OpenSCAD, Part, PartDesign, Points, Reverse Engineering, Robot, Sketcher, Spreadsheet, Surface, TechDraw, Test Framework
+
+---
+
+- **Addons:** Addon Manager, External workbenches, Scripting and macros
+
+---
+
+- **Hubs:** User hub, Power users hub, Developer hub

@@ -1,0 +1,96 @@
+# Draft Snap Extension
+<!-- source: https://wiki.freecad.org/Draft_Snap_Extension | version: 1.1 | category: User_Documentation -->
+
+Snap Perpendicular Snap Parallel Draft
+
+| Draft Snap Extension |
+| Menu location |
+|---|
+| Snapping → Snap Extension |
+| Workbenches |
+|---|
+| Draft, BIM |
+| Default shortcut |
+|---|
+| *None* |
+| Introduced in version |
+|---|
+| - |
+| See also |
+|---|
+| Draft Snap, Draft Snap Lock |
+|  |
+
+## Description
+
+The **Draft Snap Extension** option snaps to an imaginary line that extends beyond the endpoints of straight edges. The edges can belong to Draft or BIM objects but also to objects created with other workbenches.
+
+Up to 8 edges can be referenced by this snap option and Draft Snap Parallel, making it possible to snap to virtual intersections. Both snap options can also be combined with other snap options.
+
+Snapping the second point of a line to the extension of an edge
+
+## Usage
+
+For general information about snapping see Draft Snap.
+
+1. Make sure snapping is enabled. See Draft Snap Lock.
+2. If **Draft Snap Extension** is not active do one of the following:
+
+  - Press the Snap Extension button in the Draft Snap toolbar.
+  - Draft: Hold down the  button in the Draft Snap Widget and in the menu that opens select the ** Snap Extension** option.
+  - BIM: Select the **Snapping →  Snap Extension** option from the menu, or from the 3D View context menu.
+
+3. Choose a Draft or BIM command to create your geometry.
+4. Note that you can also change snap options while a command is active.
+5. Move the cursor over a straight edge.
+6. The edge is highlighted.
+7. If you now move the cursor beyond the endpoints of the edge, you will see a dashed line appear when the cursor is on the extended edge.
+8. The point is marked and the  icon is displayed near the cursor.
+9. Click to confirm the point.
+
+## Preferences
+
+See Draft Snap.
+
+Snap Perpendicular Snap Parallel Draft Draft
+
+- **Drafting:** Line, Polyline, Fillet, Arc, Arc From 3 Points, Circle, Ellipse, Rectangle, Polygon, B-Spline, Cubic Bézier Curve, Bézier Curve, Point, Facebinder, ShapeString, Hatch
+- **Annotation:** Text, Dimension, Label, Annotation Styles, Annotation Scale
+- **Modification:** Move, Rotate, Scale, Mirror, Offset, Trimex, Stretch, Clone, Array, Polar Array, Circular Array, Path Array, Path Link Array, Point Array, Point Link Array, Twisted Path Array, Twisted Path Link Array, Edit, Highlight Subelements, Join, Split, Upgrade, Downgrade, Convert Wire/B-Spline, Draft to Sketch, Set Slope, Flip Dimension, Shape 2D View, Force 2D View Update
+
+---
+
+- **Draft Tray:** Working Plane, Set Style, Toggle Construction Mode, AutoGroup
+- **Snapping:** Snap Lock, Snap Endpoint, Snap Midpoint, Snap Center, Snap Angle, Snap Intersection, Snap Perpendicular, Snap Extension, Snap Parallel, Snap Special, Snap Near, Snap Ortho, Snap Grid, Snap Working Plane, Snap Dimensions, Toggle Grid
+
+---
+
+- **Miscellaneous:** Apply Current Style, New Layer, Manage Layers, New Named Group, SelectGroup, Add to Layer, Add to Group, Add to Construction Group, Toggle Wireframe, Working Plane Proxy, Heal, Show Snap Toolbar
+- **Additional:** Constraining, Pattern, Preferences, Import Export Preferences, DXF/DWG, SVG, OCA, DAT
+- **Context menu:**
+
+  - **Most objects:** Edit
+  - **Layer container:** Add New Layer, Reassign Properties of All Layers, Merge Layer Duplicates
+  - **Layer:** Activate Layer, Reassign Properties of Layer, Select Layer Contents
+  - **Text and label:** Open Links
+  - **Wire:** Flatten
+  - **Working plane proxy:** Save Camera View, Save Visibility of Objects
+
+User documentation
+
+- **Getting started**
+- **Installation:** Download, Windows, Linux, Mac, Additional components, Docker, AppImage, Ubuntu Snap
+- **Basics:** About FreeCAD, Interface, Mouse navigation, Selection methods, Object name, Preferences, Workbenches, Document structure, Properties, Help FreeCAD, Donate
+
+---
+
+- **Help:** Tutorials, Video tutorials
+- **Workbenches:** Std Base, Assembly, BIM, CAM, Draft, FEM, Inspection, Material, Mesh, OpenSCAD, Part, PartDesign, Points, Reverse Engineering, Robot, Sketcher, Spreadsheet, Surface, TechDraw, Test Framework
+
+---
+
+- **Addons:** Addon Manager, External workbenches, Scripting and macros
+
+---
+
+- **Hubs:** User hub, Power users hub, Developer hub

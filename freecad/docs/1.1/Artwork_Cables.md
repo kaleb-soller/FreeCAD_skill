@@ -1,0 +1,10 @@
+# Artwork Cables
+<!-- source: https://wiki.freecad.org/Artwork_Cables | version: 1.1 | category: User_Documentation -->
+
+These icons are in the indicated source path.
+
+For all icons in the source tree, see Artwork.
+
+## Mod/Cables/
+
+### Mod/Cables/freecad/cables/resources/icons/

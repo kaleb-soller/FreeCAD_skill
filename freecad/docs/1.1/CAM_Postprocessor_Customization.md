@@ -1,0 +1,182 @@
+# CAM Postprocessor Customization
+<!-- source: https://wiki.freecad.org/CAM_Postprocessor_Customization | version: 1.1 | category: User_Documentation -->
+
+This documentation is not finished. Please help and contribute documentation.
+
+GuiCommand model explains how commands should be documented. Browse Category:UnfinishedDocu to see more incomplete pages like this one. See Category:Command Reference for all commands.
+
+See WikiPages to learn about editing the wiki pages, and go to Help FreeCAD to learn about other ways in which you can contribute. SetupSheet Fourth axis CAM
+
+## Introduction
+
+FreeCAD uses as internal representation for the generated paths, so called G-codes. They can describe such things as: speed and feed rates, stopping the motor etc... But the most important thing is the movements they describe. These movements are rather simple: They can be straight lines or they can be circular arcs. More sophisticated curves such as B-splines are already approximated by FreeCAD's CAM Workbench.
+
+## What the postprocessor can do for you
+
+Many mills use G-codes as well to control the milling process. They may look almost like the internal codes, but there may be some differences:
+
+- the machine can have a special startup sequence
+- it can have a special stop sequence
+- arcs can be defined with a relative or an absolute center
+- it may require line numbers in a certain format
+- it can used so called canned cycles for predefined subprocesses such as drilling
+- you might prefer your G-code output in either metric or imperial units.
+- it might be useful to perform a set of moves prior to calling for a tool change to make the action easier for the operator
+- you might wish to include comments for readability or suppress them to keep the program small
+- you might wish to include a custom header to identify or document the program for future reference.
+- ...
+
+Furthermore there are other languages to control a mill, such as HPGL, DXF, or others.
+
+The postprocessor is a program which translates the internal codes into a complete file, that can be uploaded to your machine.
+
+## Preparation for writing your own postprocessor
+
+You may start with a very simple model showing how your machine reads straight lines and arcs. Prepare it with any program suitable for your machine.
+
+A file for such paths starting at (0,0,0) and going towards Y would be helpful. Make sure it is the tool itself moving along this path, i.e. no tool radius compensation must be applied.
+
+The path in FreeCAD would look like this. Please note the small blue arrow, it indicates the starting direction. For a very first go you may provide only one level in the XY-plane.
+
+You can then have a look at the file and compare it to the output of existing postprocessors such as linux_cnc_post.py or grbl_post.py and try yourself to adapt them or you upload your to the Path/CAM forum to get some help.
+
+## Naming convention
+
+The postprocessor can be placed in your FreeCAD macro directory. For a prefix <filename> the postprocessor should get the name <filename>_post.py. Please note that the postfix and extension, _post.py, have to be lower case.
+
+The new name should be reflected at the head of the parser arguments list in the <filename>_post.py file, e.g.:
+
+```
+parser = argparse.ArgumentParser(prog="grbl", add_help=False)
+
+```
+
+If you are testing, place it in your macro directory. If it functions well, please consider providing it for others to benefit (post it to the FreeCAD Path/CAM forum) so that it can be included in the FreeCAD distribution going forward.
+
+## Other existing postprocessors
+
+For comparison you may look at the postprocessors which come with your FreeCAD installation. They are located under the directory <path_to_your_FreeCAD_distro>/Mod/CAM/Path/Post/scripts. Widely used are the linuxcnc and the grbl postprocessors. Studying their code can give helpful insights.
+
+## Programming your own postprocessor
+
+This post discusses some internals from the linuxcnc postprocessors. The same strucure is used in other postprocessors as well.
+
+Looking at linux_cnc_post.py, you'll see the export function (as of 0.19.20514 it's at line 156)
+
+```
+def export(objectslist, filename, argstring):
+    # pylint: disable=global-statement
+    ...
+    gcode = ""
+    ...
+    ...
+
+```
+
+it collects step by step in the variable "gcode" the processed G-codes and handles the overall exporting of post-processable objects (operations, tools, jobs ,etc). Export handles the high level stuff like comments and coolant but any objects that have multiple CAM commands (tool changes and operations) it delegates to the parse function (as of 0.19.20514 it's at line 288).
+
+```
+def parse(pathobj):
+    ...
+    out = ""
+    lastcommand = None
+    ...
+    ...
+
+```
+
+Similarly to the "export" function collects parse the G-codes in the variable "out". In the variable "command" the commands as seen in the CAM workbench's "inspect G-code" function are stored and can be investigated for further processing.
+
+```
+for c in pathobj.Path.Commands:
+
+            command = c.Name
+
+```
+
+It recognizes the different G, M, F, S, and other G-codes. By remembering the last command in the variable "lastcommand" it can suppress subsequent repetitions of modal commands.
+
+Both parse and export are just formatting strings and concatenating them together into what will be the final output.
+
+You'll see that both functions also call the "linenumber()" function. If the user wants line numbers, the linenumber function returns the string to stick in to the appropriate spot, otherwise it returns an empty string so nothing is added.
+
+## Adding a custom post-processor
+
+1. **Access the Macro Path**:
+
+Go to the menu **Edit → Preferences → Python → Macro**. Note the path listed in the *Macro Path* field (e.g., /home/user/snap/freecad/common).
+
+2. **Copy the Post-Processor File**:
+
+Place your file (e.g., new_post.py) **directly** into the *Macro Path* folder noted in the previous step (e.g., /home/user/snap/freecad/common/new_post.py).
+
+### Notes
+
+- Ensure the file has the necessary read/write permissions.
+- Restart FreeCAD to apply the changes.
+
+## Related
+
+- CAM PostProcess
+
+SetupSheet Fourth axis CAM CAM
+
+- **Project Commands:** New Job, Work Plane, Sanity Check, Post Process, Post Process Selected, Export Template
+
+---
+
+- **Tool Commands:** CAM Simulator, Legacy CAM Simulator, Inspect Toolpath, Finish Selecting Loop, Toggle Operation, ToolBit Library Manager, Add toolbit…
+
+---
+
+- **Basic Operations:** Profile, Pocket Shape, Mill Facing, Helix, Adaptive, Slot, Drilling, Thread Milling, Engrave, Deburr, Vcarve, Flute
+
+---
+
+- **3D Operations:** 3D Pocket, 3D Surface, Waterline
+
+---
+
+- **Path Dressup:** Array, Axis Map, Boundary, Boundary2, Dogbone, Drag Knife, Lead In/Out, Mirror, Plunge Milling, Ramp Entry, Tag, Z Depth Correction
+
+---
+
+- **Supplemental Commands:** Comment, Stop, Custom, Probe, Path from Shape
+
+---
+
+- **Path Modification:** Copy Operation, Array, Simple Copy
+
+---
+
+- **Miscellaneous:** Area, Area Workplane
+
+---
+
+- **Utils:** Property Bag
+
+---
+
+- **ToolBit architecture:** Tools, ToolShape, ToolBit, ToolBit Library, ToolController
+
+---
+
+- **Additional:** Preferences, Scripting
+User documentation
+
+- **Getting started**
+- **Installation:** Download, Windows, Linux, Mac, Additional components, Docker, AppImage, Ubuntu Snap
+- **Basics:** About FreeCAD, Interface, Mouse navigation, Selection methods, Object name, Preferences, Workbenches, Document structure, Properties, Help FreeCAD, Donate
+
+---
+
+- **Help:** Tutorials, Video tutorials
+- **Workbenches:** Std Base, Assembly, BIM, CAM, Draft, FEM, Inspection, Material, Mesh, OpenSCAD, Part, PartDesign, Points, Reverse Engineering, Robot, Sketcher, Spreadsheet, Surface, TechDraw, Test Framework
+
+---
+
+- **Addons:** Addon Manager, External workbenches, Scripting and macros
+
+---
+
+- **Hubs:** User hub, Power users hub, Developer hub

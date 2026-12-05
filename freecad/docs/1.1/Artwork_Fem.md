@@ -1,0 +1,10 @@
+# Artwork Fem
+<!-- source: https://wiki.freecad.org/Artwork_Fem | version: 1.1 | category: User_Documentation -->
+
+These icons are in the indicated source path.
+
+For all icons in the source tree, see Artwork.
+
+## src/Mod/Fem/
+
+### src/Mod/Fem/Gui/Resources/icons/
