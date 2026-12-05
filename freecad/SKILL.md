@@ -19,6 +19,8 @@ Rules: keep `-n` <= 10; answer from the snippet when possible; try different wor
 
 Installed-version check: `python scripts/fcdb.py version` (finds FreeCADCmd, compares to docs versions; override with env `FREECADCMD`). `python scripts/fcdb.py check Part.makeBox ...` confirms a symbol exists in the installed build; run it on any API you take from the docs before using it.
 
+**Keep the index current (required):** after ANY change to `docs/` (edit, add, delete, fetch) or to `scripts/fcdb.py`, run `python scripts/fcdb.py build` (incremental by mtime; use `build --rebuild` after changing chunking/schema/tokenizer). `write`/`update`/`delete`/`fetch` already reindex; do the explicit `build` after any manual file edit.
+
 Maintenance: `build [--rebuild]`, `write <title>` (stdin), `update <title> --find X --replace Y`, `delete <title>`, `index <file>`, `stats`, `sql "SELECT ..."`. Run `python scripts/fcdb.py -h` for details. Add a new version with `fetch -v <ver>`; docs are kept per version under `docs/<ver>/`.
 
 ## Workflow
