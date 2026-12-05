@@ -10,12 +10,14 @@ Docs are ~2,100 wiki pages in `docs/<version>/*.md`, indexed in `index.db` (SQLi
 
 ```
 python scripts/fcdb.py search makeBox cylinder -n 5      # ranked hits: heading, file:start-end, snippet
-python scripts/fcdb.py read docs/1.1/Part_API.md -l 120-160   # exact slice from a hit
+python scripts/fcdb.py read docs/26.3/Part_API.md -l 120-160   # exact slice from a hit
 python scripts/fcdb.py list --like Sketcher               # find page titles
 ```
-Rules: keep `-n` <= 10; answer from the snippet when possible; try different words before falling back to grep. `--page "Base API"` restricts to one page, `-v 1.1` to one version.
+Rules: keep `-n` <= 10; answer from the snippet when possible; try different words before falling back to grep. `--page "Base API"` restricts to one page, `-v 26.3` to one version.
 
 `index.db` is git-ignored and auto-builds on first query from `docs/`. If `docs/` is empty: `python scripts/fcdb.py fetch` (downloads English wiki pages from User_hub, FreeCAD_API, Base_API, Category:User_Documentation, Category:Poweruser_Documentation; no translations).
+
+Installed-version check: `python scripts/fcdb.py version` (finds FreeCADCmd, compares to docs versions; override with env `FREECADCMD`). `python scripts/fcdb.py check Part.makeBox ...` confirms a symbol exists in the installed build; run it on any API you take from the docs before using it.
 
 Maintenance: `build [--rebuild]`, `write <title>` (stdin), `update <title> --find X --replace Y`, `delete <title>`, `index <file>`, `stats`, `sql "SELECT ..."`. Run `python scripts/fcdb.py -h` for details. Add a new version with `fetch -v <ver>`; docs are kept per version under `docs/<ver>/`.
 

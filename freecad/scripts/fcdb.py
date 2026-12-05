@@ -17,13 +17,19 @@ Usage:  python fcdb.py <command> [options]
   index   <file>                       (re)index a single file
   stats                                counts per version
   sql     "<SELECT ...>"               read-only SQL against index.db
+  version                              find installed FreeCAD, print its version vs docs versions
+  check   <dotted.name> [...]          confirm symbols exist in the installed build (e.g. Part.makeBox)
 """
 from __future__ import annotations
 
 import argparse
+import glob
 import json
+import os
 import re
+import shutil
 import sqlite3
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -35,7 +41,7 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = SKILL_DIR / "docs"
 DB_PATH = SKILL_DIR / "index.db"
-DEFAULT_VERSION = "1.1"  # wiki "current" content; some pages also exist as /1.0 and /1.1 variants
+DEFAULT_VERSION = "26.3"  # wiki "current" content = latest release (26.3); a few pages also exist as /1.0 /1.1 variants (skipped)
 WIKI = "https://wiki.freecad.org"
 UA = "freecad-skill-builder/1.0"
 SEED_PAGES = ["User_hub", "FreeCAD_API", "Base_API"]
@@ -522,6 +528,81 @@ def cmd_index(a):
     print(f"indexed {rel(p)}")
 
 
+# ---------------------------------------------------------------- installed FreeCAD
+def find_freecadcmd() -> str | None:
+    """Locate FreeCADCmd: $FREECADCMD, PATH, then common install dirs (newest first)."""
+    env = os.environ.get("FREECADCMD")
+    if env and Path(env).is_file():
+        return env
+    for name in ("FreeCADCmd", "freecadcmd", "FreeCADCmd.exe"):
+        w = shutil.which(name)
+        if w:
+            return w
+    home = Path.home()
+    pats = [
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "FreeCAD*", "bin", "FreeCADCmd.exe"),
+        os.path.join(os.environ.get("ProgramFiles", ""), "FreeCAD*", "bin", "FreeCADCmd.exe"),
+        str(home / "AppData/Local/Programs/FreeCAD*/bin/FreeCADCmd.exe"),
+        "/usr/bin/freecadcmd", "/usr/local/bin/freecadcmd", "/snap/bin/freecad.cmd",
+        "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd",
+        str(home / "Applications/FreeCAD*.AppImage"),
+    ]
+    hits = sorted((h for p in pats if p for h in glob.glob(p)), reverse=True)
+    return hits[0] if hits else None
+
+
+def run_freecad(code: str) -> str:
+    exe = find_freecadcmd()
+    if not exe:
+        sys.exit("FreeCADCmd not found. Set FREECADCMD=<path to FreeCADCmd> or add it to PATH.")
+    r = subprocess.run([exe, "-c", code], capture_output=True, text=True, timeout=120)
+    return r.stdout + r.stderr
+
+
+def cmd_version(_):
+    exe = find_freecadcmd()
+    if not exe:
+        sys.exit("FreeCADCmd not found. Set FREECADCMD=<path to FreeCADCmd> or add it to PATH.")
+    out = run_freecad("import FreeCAD as A; v=A.Version(); print('FCVER=' + '.'.join(v[:3]) + '|' + '|'.join(v[3:]))")
+    m = re.search(r"FCVER=(\S+)", out)
+    if not m:
+        sys.exit(f"could not read version from {exe}:\n{out[-500:]}")
+    full, _, extra = m.group(1).partition("|")
+    mm = ".".join(full.split(".")[:2])
+    docs = sorted(d.name for d in DOCS_DIR.iterdir() if d.is_dir()) if DOCS_DIR.exists() else []
+    print(f"installed: {full} ({exe})\nbuild info: {extra}\ndocs on disk: {', '.join(docs) or 'none'}")
+    if mm in docs:
+        print(f"MATCH: use docs/{mm}/ (default -v {mm})")
+    else:
+        print(f"NO MATCH: no docs for {mm}. Nearest: {docs[-1] if docs else 'none'}. "
+              f"Run: python scripts/fcdb.py fetch -v {mm}  (wiki serves latest content; verify with `check`)")
+
+
+def cmd_check(a):
+    code = (
+        "import importlib\n"
+        f"for n in {a.names!r}:\n"
+        "    parts=n.split('.'); o=None\n"
+        "    for i in range(len(parts),0,-1):\n"
+        "        try:\n"
+        "            o=importlib.import_module('.'.join(parts[:i])); rest=parts[i:]; break\n"
+        "        except Exception: pass\n"
+        "    else:\n"
+        "        print('CHK MISSING '+n+' (module not importable)'); continue\n"
+        "    try:\n"
+        "        for r in rest: o=getattr(o,r)\n"
+        "        d=(getattr(o,'__doc__',None) or '').strip().splitlines()\n"
+        "        print('CHK OK '+n+' ['+type(o).__name__+'] '+(d[0][:100] if d else ''))\n"
+        "    except AttributeError:\n"
+        "        print('CHK MISSING '+n)\n"
+    )
+    out = run_freecad(code)
+    lines = [l for l in out.splitlines() if l.startswith("CHK ")]
+    print("\n".join(l[4:] for l in lines) or out[-500:])
+    if any(l.startswith("CHK MISSING") for l in lines):
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -547,6 +628,8 @@ def main():
     add("index", cmd_index, (["file"], {}))
     add("stats", cmd_stats)
     add("sql", cmd_sql, (["query"], {}))
+    add("version", cmd_version)
+    add("check", cmd_check, (["names"], {"nargs": "+"}))
     a = ap.parse_args()
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")

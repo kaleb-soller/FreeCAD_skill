@@ -1,0 +1,234 @@
+# Compile with OCCT
+<!-- source: https://wiki.freecad.org/Compile_with_OCCT | version: 26.3 | category: User_Documentation -->
+
+## Overview
+
+To build FreeCAD with a specific version of OpenCASCADE (OCCT), first make sure you can compile FreeCAD using the standard OCCT on your system. After that the steps are the following:
+
+1. Getting the OCCT source code.
+2. Configure OCCT.
+3. Compile OCCT.
+4. Create a distribution (installation) of OCCT.
+5. Configure FreeCAD.
+6. Compile FreeCAD linking to the distribution.
+7. Optionally, merge the compilation commands for cross FreeCAD/OCCT debugging.
+
+In the rest, I will assume a Linux install, but the process is very similar for a Windows or MacOS build.
+
+## Getting the OCCT source code
+
+For the remainder of this page, we assume that we store the OCCT source code in `/home/user/occt-main`. Given this, execute the following command.
+
+```
+git clone https://github.com/Open-Cascade-SAS/OCCT.git /home/user/occt-main
+
+```
+
+The source of OCCT will be in their main branch. From there you can easily make multiple worktrees.
+
+## Configure OCCT
+
+To build OCCT, it is useful to determine a build directory and an installation directory, for example:
+
+| source directory | `/home/user/occt-main` |
+| build directory | `/scratch/build-occt-main` |
+| install directory | `/scratch/dist-occt-main` |
+
+Once we have determined that, we can create a `CMakeUserPresets.json` file in the root of the source directory (note that we need to be explicit about the installation directory):
+
+```
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 19,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "debug",
+      "description": "Preset for a debug build",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "INSTALL_DIR": "/scratch/dist-occt-main",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "USE_RAPIDJSON": "ON"
+      }
+    }
+  ]
+}
+
+```
+
+Now that we have configured OCCT, we can execute the following commands to compile it:
+
+```
+mkdir /scratch/build-occt-main
+cd /scratch/build-occt-main
+cmake --preset debug /home/user/occt-main
+
+```
+
+## Compile OCCT
+
+I typically simply compile with (assuming I'm still in the build directory):
+
+```
+ninja
+
+```
+
+## Create a distribution
+
+To create a distribution and install it in the install directory, simply execute the following command, assuming that we're still in the build directory:
+
+```
+ninja install
+
+```
+
+We have no successfully installed OCCT in such a way that FreeCAD can link to it.
+
+## Configure FreeCAD
+
+It may be useful to create a worktree or a git repository that refers to the OCCT distribution that you're using, so let's assume that we have a worktree or git repository with FreeCAD's source and build directory as follows:
+
+| source directory | `/home/user/freecad-occt-main` |
+| build directory | `/scratch/build-freecad-occt-main` |
+
+Note that we don't need an installation directory because we can directly run FreeCAD from the build directory.
+
+Given this information, we can create a `CMakeUserPresets.json` that we store in FreeCAD's source code:
+
+```
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "occt",
+      "displayName": "Debug build with custom OCCT",
+      "description": "User-specific debug build with custom OCCT.",
+      "inherits": [
+	"common"
+      ],
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FREECAD_USE_OCC_VARIANT": "Official Version",
+        "CMAKE_PREFIX_PATH": "/scratch/dist-occt-main",
+        "FREECAD_USE_PCL": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "FREECAD_QT_VERSION": "6",
+        "BUILD_FEM": "OFF",
+        "BUILD_OPENSCAD": "OFF",
+        "BUILD_REVERSEENGINEERING": "OFF",
+        "BUILD_ROBOT": "OFF",
+        "BUILD_POINTS": "OFF",
+        "BUILD_SMESH": "OFF",
+        "BUILD_WEB": "OFF",
+        "BUILD_SURFACE": "ON",
+        "BUILD_INSPECTION": "OFF"
+      }
+    }
+  ]
+}
+
+```
+
+Note that we filled in the installation directory of OCCT. Some modules are turned off to diminish the compilation time as well.
+
+Configuring FreeCAD boils down to:
+
+```
+mkdir /scratch/build-freecad-occt-main
+cd /scratch/build-freecad-occt-main
+cmake --preset occt /home/user/freecad-occt-main
+
+```
+
+Pay attention to the report regarding OCCT. It should have found OCCT in `/scratch/dist-occt-main`.
+
+If all of this is correct, we can compile FreeCAD.
+
+## Compile FreeCAD
+
+Assuming we're still in the build directory, we can do:
+
+```
+ninja
+
+```
+
+If you start FreeCAD in this directory and you check the information and libraries, FreeCAD should report the version of OCCT of your particular commit in the OCCT source.
+
+## (Optional) Merge the compilation commands
+
+If you want to debug FreeCAD and OCCT at the same time, your tooling will need to be aware of the compilation commands of both FreeCAD and OCCT.
+
+Since you probably want to open the files from the FreeCAD source code directory `/home/user/freecad-occt-main`, you can create a file `/home/user/freecad-occt-main/compile_commands.json` that contains the compilation commands from both builds.
+
+The script below can be executed as follows:
+
+```
+cd /home/user/freecad-occt-main
+merge-compile-commands \
+  /scratch/build-occt-main/compile_commands.json \
+  /scratch/build-freecad-occt-main/compile_commands.json
+
+```
+
+The script `merge-compile-commands` should be accessible and executable:
+
+```
+#!/bin/env python
+
+import json
+import os
+import sys
+
+def load(path):
+    with open(path, "r") as f:
+        return json.load(f)
+
+def merge(files):
+    merged = []
+    for p in files:
+        merged += load(p)
+    return merged
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print("Usage: merge-compile-commands /build1/compile_commands.json /build2/compile_commands.json")
+        print("  Do this in the source tree from where you open files.")
+        sys.exit(1)
+    in_paths = sys.argv[1:]
+    OUT_PATH = "compile_commands.json"
+
+    if os.path.exists(OUT_PATH):
+        os.remove(OUT_PATH)
+    merged = merge(in_paths)
+    with open(OUT_PATH, "w") as f:
+        json.dump(merged, f, indent=2)
+    print(f"Wrote {len(merged)} entries to {OUT_PATH}")
+
+```
+
+User documentation
+
+- **Getting started**
+- **Installation:** Download, Windows, Linux, Mac, Additional components, Docker, AppImage, Ubuntu Snap
+- **Basics:** About FreeCAD, Interface, Mouse navigation, Selection methods, Object name, Preferences, Workbenches, Document structure, Properties, Help FreeCAD, Donate
+
+---
+
+- **Help:** Tutorials, Video tutorials
+- **Workbenches:** Std Base, Assembly, BIM, CAM, Draft, FEM, Inspection, Material, Mesh, OpenSCAD, Part, PartDesign, Points, Reverse Engineering, Robot, Sketcher, Spreadsheet, Surface, TechDraw, Test Framework
+
+---
+
+- **Addons:** Addon Manager, External workbenches, Scripting and macros
+
+---
+
+- **Hubs:** User hub, Power users hub, Developer hub
